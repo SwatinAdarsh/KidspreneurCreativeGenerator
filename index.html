@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KidsPreneur — Young Entrepreneur Studio</title>
+<style>
+:root{--navy:#03275D;--yellow:#FDC703;--sky:#7FDCF1;--pink:#E50861;--orange:#F95B03;--green:#079305;--blue:#0253C3;--teal:#0393A0;--cream:#F3F1E9;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#e8eef5;color:var(--navy);font-family:Arial,Helvetica,sans-serif}
+.wrap{max-width:1160px;margin:auto;padding:24px 18px 40px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:12px}.brand{font-weight:1000;font-size:25px;letter-spacing:-1px}.brand span{color:var(--orange)}.tag{font-size:11px;font-weight:900;letter-spacing:1.2px;border:2px solid var(--navy);background:var(--yellow);padding:9px 13px;border-radius:30px}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;align-items:start}.panel{background:#fff;border:2px solid var(--navy);border-radius:20px;padding:22px;box-shadow:5px 5px 0 var(--navy)}
+h1{font-size:23px;margin:0 0 7px}.sub{font-size:13px;line-height:1.5;color:#52647a;margin:0 0 20px}
+label{display:block;font-size:11px;font-weight:900;letter-spacing:.8px;margin:15px 0 7px;text-transform:uppercase}
+input[type=text]{width:100%;padding:13px;border:2px solid #c4d0dd;border-radius:10px;font-size:15px;font-weight:700;color:var(--navy);outline:none}input:focus{border-color:var(--blue)}
+.file{padding:13px;border:2px dashed #9aadc2;border-radius:10px;background:#f7faff}input[type=file]{width:100%;font-size:12px}
+.hint{font-size:11px;color:#64758a;line-height:1.4;margin-top:6px}.actions{display:flex;gap:8px;margin-top:20px}button{padding:13px 12px;border-radius:10px;border:2px solid var(--navy);font-weight:900;cursor:pointer}.primary{background:var(--yellow);color:var(--navy);flex:1}.secondary{background:#fff;color:var(--navy)}
+.previewhead{display:flex;justify-content:space-between;margin:0 0 11px;font-size:13px}.previewhead span{font-size:11px;color:#60748a}.stage{background:#dce6ef;border:2px solid var(--navy);border-radius:18px;padding:14px;display:flex;justify-content:center}canvas{display:block;width:min(100%,540px);height:auto;background:var(--cream);border-radius:8px}.note{font-size:11px;line-height:1.5;color:#5d6f83;margin:13px 2px 0}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.wrap{padding:15px 11px 30px}.panel{padding:17px}.stage{padding:7px}.top{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><div class="wrap">
+<header class="top"><div class="brand">KIDS<span>PRENEUR</span></div><div class="tag">YOUNG ENTREPRENEUR STUDIO</div></header>
+<main class="layout">
+<section class="panel"><h1>Put your young founder in the spotlight.</h1><p class="sub">Add a child’s photo, name and stall number. The personalised young entrepreneur showcase updates instantly.</p>
+<label for="kidName">Child’s name</label><input id="kidName" type="text" maxlength="28" placeholder="e.g. Aarav Sharma">
+<label for="stallNo">Stall number</label><input id="stallNo" type="text" maxlength="12" placeholder="e.g. A-07">
+<label for="photo">Child’s photograph</label><div class="file"><input id="photo" type="file" accept="image/*"><div class="hint">Use a clear portrait. Photo is processed locally in your browser.</div></div>
+<div class="actions"><button class="primary" id="download">DOWNLOAD POSTER ↓</button><button class="secondary" id="reset">RESET</button></div>
+<p class="note">1080 × 1350 px · 4:5 portrait · PNG export. The official KidsPreneur logo leads the layout, displayed in its original aspect ratio without a box or cropping.</p>
+</section>
+<section><div class="previewhead"><strong>LIVE POSTER PREVIEW</strong><span>1080 × 1350 px</span></div><div class="stage"><canvas id="poster" width="1080" height="1350"></canvas></div></section>
+</main></div>
+<script>
+const c=document.getElementById('poster'),g=c.getContext('2d'),nameEl=document.getElementById('kidName'),stallEl=document.getElementById('stallNo'),fileEl=document.getElementById('photo');
+let portrait=null, logoReady=false;
+const logo=new Image();logo.crossOrigin='anonymous';logo.onload=()=>{logoReady=true;render()};logo.onerror=()=>{logoReady=false;render()};
+logo.src='https://res.cloudinary.com/dstoe6rmq/image/upload/v1796366281/Colorful_Kids_Entrepreneur_Logo_sionqq.svg';
+const C={navy:'#03275D',yellow:'#FDC703',sky:'#7FDCF1',pink:'#E50861',orange:'#F95B03',green:'#079305',blue:'#0253C3',teal:'#0393A0',cream:'#F3F1E9',white:'#FFFFFF'};
+function round(x,y,w,h,r,fill,stroke=null,lw=8){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();if(stroke){g.lineWidth=lw;g.strokeStyle=stroke;g.stroke()}}
+function txt(s,x,y,size,color,weight=900,align='left'){g.font=`${weight} ${size}px Arial`;g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y)}
+function fit(s,max,size){let n=size;do{g.font=`1000 ${n}px Arial`;if(g.measureText(s).width<=max||n<35)break;n-=2}while(1);return n}
+function star(x,y,r,col){g.fillStyle=col;g.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.42:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath();g.fill()}
+function coin(x,y,r,label,col){g.fillStyle=col;g.strokeStyle=C.navy;g.lineWidth=7;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.stroke();txt(label,x,y+2,r*1.05,C.navy,1000,'center')}
+function bag(x,y,s,col){g.save();g.translate(x,y);g.strokeStyle=C.navy;g.lineWidth=8;g.fillStyle=col;g.beginPath();g.roundRect(0,24,s,s*.85,15);g.fill();g.stroke();g.beginPath();g.arc(s/2,25,s*.22,Math.PI,0);g.stroke();star(s/2,s*.62,s*.14,C.pink);g.restore()}
+function tag(x,y,w,h,col,label){g.save();g.translate(x,y);g.rotate(-.08);round(0,0,w,h,16,col,C.navy,7);txt(label,w/2,h/2,24,C.navy,1000,'center');g.restore()}
+function drawPhoto(){
+ const x=290,y=425,w=500,h=470;
+ // layered frame, offset paper shadow and coloured backing
+ round(x-18,y-18,w+36,h+36,48,C.white,C.navy,12);
+ round(x-4,y-4,w+8,h+8,38,C.sky);
+ g.save();g.beginPath();g.roundRect(x,y,w,h,28);g.clip();
+ if(portrait){
+  const scale=Math.max(w/portrait.width,h/portrait.height),sw=w/scale,sh=h/scale;
+  g.drawImage(portrait,(portrait.width-sw)/2,(portrait.height-sh)/2,sw,sh,x,y,w,h);
+ }else{
+  g.fillStyle=C.sky;g.fillRect(x,y,w,h);
+  // clean photo drop zone, not a cartoon child avatar
+  g.strokeStyle=C.navy;g.lineWidth=5;g.setLineDash([15,13]);g.strokeRect(x+42,y+42,w-84,h-84);g.setLineDash([]);
+  g.fillStyle=C.white;g.beginPath();g.arc(540,610,68,0,Math.PI*2);g.fill();g.strokeStyle=C.navy;g.lineWidth=6;g.stroke();
+  g.beginPath();g.arc(540,590,22,Math.PI,0);g.stroke();g.beginPath();g.roundRect(490,625,100,70,32);g.fill();g.stroke();
+  txt('ADD A PHOTO',540,770,31,C.navy,1000,'center');
+ }
+ g.restore();
+ // top-right photo corner label
+ round(655,405,160,54,16,C.yellow,C.navy,6);txt('THE FOUNDER',735,432,19,C.navy,1000,'center');
+}
+function render(){
+ g.clearRect(0,0,1080,1350);
+ g.fillStyle=C.cream;g.fillRect(0,0,1080,1350);
+ // restrained brand frame and bold colour blocks
+ g.lineWidth=12;g.strokeStyle=C.navy;g.beginPath();g.roundRect(22,22,1036,1306,42);g.stroke();
+ // subtle corner colour shapes, kept outside the content column
+ g.fillStyle=C.sky;g.beginPath();g.arc(45,410,70,0,Math.PI*2);g.fill();
+ g.fillStyle=C.yellow;g.beginPath();g.arc(1035,500,74,0,Math.PI*2);g.fill();
+ g.fillStyle=C.pink;g.beginPath();g.arc(1030,1120,58,0,Math.PI*2);g.fill();
+ // logo is the hero: draw the complete SVG at its natural aspect ratio, with no box or crop.
+ // Scale against both dimensions so tall/wide versions remain fully visible.
+ if(logoReady){
+  const maxW=850,maxH=300;
+  const scale=Math.min(maxW/logo.naturalWidth,maxH/logo.naturalHeight);
+  const lw=logo.naturalWidth*scale,lh=logo.naturalHeight*scale;
+  g.drawImage(logo,(1080-lw)/2,38+(300-lh)/2,lw,lh);
+ }else{
+  txt('KIDSPRENEUR',540,185,68,C.navy,1000,'center');
+ }
+ // campaign headline, clearly subordinate to the logo
+ txt('MEET THE',540,365,25,C.teal,1000,'center');
+ txt('YOUNG ENTREPRENEUR',540,423,57,C.navy,1000,'center');
+ txt('BEHIND THE STALL',540,480,55,C.orange,1000,'center');
+ // photo as the central human hero
+ const x=300,y=545,w=480,h=420;
+ round(x-15,y-15,w+30,h+30,48,C.white,C.navy,12);
+ round(x-3,y-3,w+6,h+6,38,C.sky);
+ g.save();g.beginPath();g.roundRect(x,y,w,h,28);g.clip();
+ if(portrait){
+  const scale=Math.max(w/portrait.width,h/portrait.height),sw=w/scale,sh=h/scale;
+  g.drawImage(portrait,(portrait.width-sw)/2,(portrait.height-sh)/2,sw,sh,x,y,w,h);
+ }else{
+  g.fillStyle=C.sky;g.fillRect(x,y,w,h);
+  g.fillStyle=C.white;g.beginPath();g.roundRect(x+55,y+55,w-110,h-110,24);g.fill();
+  g.strokeStyle=C.navy;g.lineWidth=5;g.setLineDash([14,12]);g.stroke();g.setLineDash([]);
+  // simple camera mark, not an illustrated child avatar
+  g.strokeStyle=C.blue;g.lineWidth=8;g.beginPath();g.roundRect(470,685,140,100,18);g.stroke();
+  g.beginPath();g.arc(540,735,27,0,Math.PI*2);g.stroke();
+  txt('UPLOAD PHOTO',540,835,27,C.navy,1000,'center');
+ }
+ g.restore();
+ // clean badge labels with measured type and generous inner padding
+ function badge(x,y,w,h,fill,label){
+  round(x,y,w,h,18,fill,C.navy,7);
+  let fs=24;g.font=`1000 ${fs}px Arial`;
+  while(g.measureText(label).width>w-34&&fs>16){fs-=1;g.font=`1000 ${fs}px Arial`}
+  txt(label,x+w/2,y+h/2,fs,C.navy,1000,'center');
+ }
+ badge(74,625,174,58,C.yellow,'LITTLE BOSS');
+ badge(832,625,174,58,C.pink,'THE FOUNDER');
+ // name strip
+ round(135,1000,810,112,28,C.yellow,C.navy,10);
+ const nm=(nameEl.value.trim()||'CHILD’S NAME').toUpperCase();
+ txt(nm,540,1056,fit(nm,740,66),C.navy,1000,'center');
+ txt('IS READY TO WELCOME YOU!',540,1160,30,C.teal,1000,'center');
+ txt('COME AND FIND US AT',540,1210,40,C.navy,1000,'center');
+ // stall number ticket
+ round(175,1250,730,82,23,C.pink,C.navy,9);
+ txt('STALL NUMBER',390,1291,31,C.white,1000,'center');
+ const sn=(stallEl.value.trim()||'A-07').toUpperCase();
+ txt(sn,720,1291,fit(sn,240,54),C.yellow,1000,'center');
+ // small business-themed details, used as framing accents rather than clip-art clutter
+ star(105,525,19,C.green);star(972,540,18,C.orange);star(110,970,16,C.teal);star(965,970,17,C.blue);
+ coin(105,790,31,'₹',C.yellow);coin(975,790,31,'₹',C.sky);
+}
+nameEl.addEventListener('input',render);stallEl.addEventListener('input',render);
+fileEl.addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{portrait=im;render();URL.revokeObjectURL(url)};im.src=url});
+document.getElementById('download').onclick=()=>{render();try{const a=document.createElement('a');a.download=((nameEl.value.trim()||'KidsPreneur').replace(/[^a-z0-9]+/gi,'-'))+'-stall-showcase.png';a.href=c.toDataURL('image/png');a.click()}catch(e){alert('The logo could not be exported from its image host. Please check your internet connection and reload the page.')}}
+document.getElementById('reset').onclick=()=>{nameEl.value='';stallEl.value='';portrait=null;fileEl.value='';render()};
+render();
+</script></body></html>
